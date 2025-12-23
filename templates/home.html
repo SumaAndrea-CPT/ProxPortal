@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portale Macchine Virtuali - Home</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #1abc9c;
+        }
+        
+        .hero-section {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #4a6491 100%);
+            color: white;
+            padding: 80px 0;
+            margin-bottom: 60px;
+        }
+        
+        .feature-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--secondary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            color: white;
+            font-size: 32px;
+        }
+        
+        .vm-type-card {
+            border: none;
+            border-radius: 15px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            height: 100%;
+        }
+        
+        .vm-type-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .vm-type-card.bronze {
+            border-top: 4px solid #cd7f32;
+        }
+        
+        .vm-type-card.silver {
+            border-top: 4px solid #c0c0c0;
+        }
+        
+        .vm-type-card.gold {
+            border-top: 4px solid #ffd700;
+        }
+        
+        .badge-custom {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        
+        .stats-counter {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+        
+        .btn-get-started {
+            background: var(--accent-color);
+            color: white;
+            padding: 12px 40px;
+            border-radius: 30px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-get-started:hover {
+            background: #16a085;
+            transform: scale(1.05);
+        }
+        
+        .nav-custom {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+        
+        .footer {
+            background: var(--primary-color);
+            color: white;
+            padding: 60px 0 30px;
+            margin-top: 80px;
+        }
+        
+        .login-box {
+            max-width: 400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+        }
+        
+        .login-container {
+            min-height: calc(100vh - 200px);
+            display: flex;
+            align-items: center;
+            padding: 40px 0;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light fixed-top nav-custom">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{{ url_for('default.home') }}">
+                <i class="bi bi-cloud me-2" style="color: var(--accent-color);"></i>
+                ProxPortal
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#features">Funzionalità</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#vm-types">Tipologie VM</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#how-it-works">Come Funziona</a>
+                    </li>
+                    <li class="nav-item ms-2">
+                        <a class="btn btn-outline-primary" href="{{ url_for('auth.login') }}">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Accedi
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6">
+                    <h1 class="display-4 fw-bold mb-4">
+                        Gestione Macchine Virtuali<br>
+                        <span class="text-warning">Semplificata</span>
+                    </h1>
+                    <p class="lead mb-4">
+                        Richiedi, gestisci e monitora le tue macchine virtuali con un clic. 
+                        Integrazione nativa con ProxMox per una gestione IT efficiente.
+                    </p>
+                    <div class="d-flex gap-3">
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-get-started">
+                            <i class="bi bi-play-circle me-2"></i>Inizia Ora
+                        </a>
+                        <a href="#how-it-works" class="btn btn-outline-light">
+                            <i class="bi bi-info-circle me-2"></i>Scopri di Più
+                        </a>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="text-center">
+                        <img src="https://cdn-icons-png.flaticon.com/512/3067/3067256.png" 
+                             alt="Virtual Machine" class="img-fluid" style="max-height: 300px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="features" class="py-5">
+        <div class="container">
+            <div class="row mb-5">
+                <div class="col-12 text-center">
+                    <h2 class="fw-bold mb-3">Funzionalità Principali</h2>
+                    <p class="text-muted">Tutto ciò di cui hai bisogno per gestire le tue VM</p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="text-center p-4">
+                        <div class="feature-icon">
+                            <i class="bi bi-laptop"></i>
+                        </div>
+                        <h4 class="fw-bold">Self-Service</h4>
+                        <p class="text-muted">
+                            Richiedi nuove VM in autonomia, senza bisogno di intervento dell'amministratore.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center p-4">
+                        <div class="feature-icon">
+                            <i class="bi bi-speedometer2"></i>
+                        </div>
+                        <h4 class="fw-bold">Configurazioni Predefinite</h4>
+                        <p class="text-muted">
+                            Scegli tra diverse tipologie di VM ottimizzate per ogni esigenza.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center p-4">
+                        <div class="feature-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <h4 class="fw-bold">Workflow Approvato</h4>
+                        <p class="text-muted">
+                            Ogni richiesta passa attraverso un processo di approvazione garantito.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="vm-types" class="py-5 bg-light">
+        <div class="container">
+            <div class="row mb-5">
+                <div class="col-12 text-center">
+                    <h2 class="fw-bold mb-3">Scegli la Tua Configurazione</h2>
+                    <p class="text-muted">Tre tipologie per coprire ogni esigenza</p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card vm-type-card bronze h-100">
+                        <div class="card-body text-center p-5">
+                            <div class="mb-4">
+                                <span class="badge bg-warning badge-custom mb-3">Bronze</span>
+                                <h3 class="fw-bold">Base</h3>
+                                <p class="text-muted">Per progetti piccoli e test</p>
+                            </div>
+                            <div class="mb-4">
+                                <h1 class="display-4 fw-bold">€0</h1>
+                                <p class="text-muted">Crediti interni</p>
+                            </div>
+                            <ul class="list-unstyled mb-4">
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    1 vCPU Core
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    1 GB RAM
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    20 GB Storage
+                                </li>
+                                <li class="mb-2 text-muted">
+                                    <i class="bi bi-dash-circle me-2"></i>
+                                    Supporto limitato
+                                </li>
+                            </ul>
+                            <a class="btn btn-outline-warning w-100" href="{{ url_for('auth.login') }}">
+                                Seleziona Bronze
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card vm-type-card silver h-100">
+                        <div class="card-body text-center p-5">
+                            <div class="mb-4">
+                                <span class="badge bg-secondary badge-custom mb-3">Silver</span>
+                                <h3 class="fw-bold">Standard</h3>
+                                <p class="text-muted">Per uso generico e sviluppo</p>
+                            </div>
+                            <div class="mb-4">
+                                <h1 class="display-4 fw-bold">€0</h1>
+                                <p class="text-muted">Crediti interni</p>
+                            </div>
+                            <ul class="list-unstyled mb-4">
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    2 vCPU Core
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    2 GB RAM
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    40 GB Storage
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    Supporto standard
+                                </li>
+                            </ul>
+                            <a class="btn btn-outline-secondary w-100" href="{{ url_for('auth.login') }}">
+                                Seleziona Silver
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card vm-type-card gold h-100">
+                        <div class="card-body text-center p-5">
+                            <div class="mb-4">
+                                <span class="badge bg-dark badge-custom mb-3">Gold</span>
+                                <h3 class="fw-bold">Premium</h3>
+                                <p class="text-muted">Per carichi di lavoro intensivi</p>
+                            </div>
+                            <div class="mb-4">
+                                <h1 class="display-4 fw-bold">€0</h1>
+                                <p class="text-muted">Crediti interni</p>
+                            </div>
+                            <ul class="list-unstyled mb-4">
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    4 vCPU Core
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    4 GB RAM
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    80 GB Storage
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    Supporto prioritario
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    Backup giornalieri
+                                </li>
+                            </ul>
+                            <a class="btn btn-dark w-100" href="{{ url_for('auth.login') }}">
+                                Seleziona Gold
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="how-it-works" class="py-5">
+        <div class="container">
+            <div class="row mb-5">
+                <div class="col-12 text-center">
+                    <h2 class="fw-bold mb-3">Come Funziona</h2>
+                    <p class="text-muted">Quattro semplici passaggi per ottenere la tua VM</p>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-3 col-md-6">
+                    <div class="text-center p-4">
+                        <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-4" 
+                             style="width: 80px; height: 80px;">
+                            <span class="text-white fs-2 fw-bold">1</span>
+                        </div>
+                        <h4 class="fw-bold">Registrati</h4>
+                        <p class="text-muted">
+                            Accedi con le tue credenziali o richiedi un account.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="text-center p-4">
+                        <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-4" 
+                             style="width: 80px; height: 80px;">
+                            <span class="text-white fs-2 fw-bold">2</span>
+                        </div>
+                        <h4 class="fw-bold">Configura</h4>
+                        <p class="text-muted">
+                            Scegli il tipo di VM e specifica i dettagli necessari.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="text-center p-4">
+                        <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-4" 
+                             style="width: 80px; height: 80px;">
+                            <span class="text-white fs-2 fw-bold">3</span>
+                        </div>
+                        <h4 class="fw-bold">Aspetta Approvazione</h4>
+                        <p class="text-muted">
+                            La richiesta viene valutata dall'amministratore.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="text-center p-4">
+                        <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-4" 
+                             style="width: 80px; height: 80px;">
+                            <span class="text-white fs-2 fw-bold">4</span>
+                        </div>
+                        <h4 class="fw-bold">Usa la Tua VM</h4>
+                        <p class="text-muted">
+                            Ricevi le credenziali e inizia a lavorare immediatamente.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-4 mb-4">
+                    <h5 class="fw-bold mb-3">
+                        <i class="bi bi-cloud me-2"></i>ProxPortal
+                    </h5>
+                    <p>
+                        Portale di gestione macchine virtuali integrato con ProxMox.
+                        Semplifica la creazione e gestione delle risorse virtuali.
+                    </p>
+                </div>
+                <div class="col-lg-2 col-md-6 mb-4">
+                    <h5 class="fw-bold mb-3">Link Rapidi</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><a href="#features" class="text-light text-decoration-none">Funzionalità</a></li>
+                        <li class="mb-2"><a href="#vm-types" class="text-light text-decoration-none">Tipologie VM</a></li>
+                        <li class="mb-2"><a href="#how-it-works" class="text-light text-decoration-none">Come Funziona</a></li>
+                        <li class="mb-2"><a href="#login-section" class="text-light text-decoration-none">Accedi</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h5 class="fw-bold mb-3">Contatti</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="bi bi-envelope me-2"></i>
+                            andrea.suma@student.edu.ti.ch
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 mb-4">
+                    <h5 class="fw-bold mb-3">Tecnologie</h5>
+                    <div class="d-flex gap-3">
+                        <span class="badge bg-light text-dark">Flask</span>
+                        <span class="badge bg-light text-dark">ProxMox</span>
+                        <span class="badge bg-light text-dark">Python</span>
+                    </div>
+                </div>
+            </div>
+            <hr class="bg-light">
+            <div class="row">
+                <div class="col-md-6 text-center text-md-start">
+                    <p class="mb-0">&copy; 2025 ProxPortal. Tutti i diritti riservati.</p>
+                </div>
+                <div class="col-md-6 text-center text-md-end">
+                    <p class="mb-0">Progetto didattico - Gestione Sistemi Virtualizzati</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

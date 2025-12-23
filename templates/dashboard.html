@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - ProxPortal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('page.dashboard') }}">ProxPortal</a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3">Ciao, {{ current_user.username }}</span>
+                <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Menu</h5>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item">
+                                <a href="{{ url_for('page.request_vm') }}" class="text-decoration-none">Richiedi VM</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-9">
+                {% if is_admin %}
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5>Richieste in Attesa</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Utente</th>
+                                        <th>Nome VM</th>
+                                        <th>Tipo</th>
+                                        <th>Data</th>
+                                        <th>Azioni</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for req in requests if req.status == 'pending' %}
+                                    <tr>
+                                        <td>{{ req.id }}</td>
+                                        <td>{{ req.user.username }}</td>
+                                        <td>{{ req.vm_name }}</td>
+                                        <td>
+                                            <span class="badge bg-info">{{ req.vm_type }}</span>
+                                        </td>
+                                        <td>{{ req.date_requested.strftime('%d/%m/%Y %H:%M') }}</td>
+                                        <td>
+                                            <button onclick="approveRequest({{ req.id }})" 
+                                               class="btn btn-sm btn-success">Approva</button>
+                                            <button class="btn btn-sm btn-secondary" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#pendingDetailsModal{{ req.id }}">Dettagli</button>
+                                        </td>
+                                    </tr>
+                                    
+                                    <div class="modal fade" id="pendingDetailsModal{{ req.id }}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">Dettagli Richiesta: {{ req.vm_name }}</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p><strong>ID Richiesta:</strong> {{ req.id }}</p>
+                                                    <p><strong>Utente:</strong> {{ req.user.username }}</p>
+                                                    <p><strong>Nome VM:</strong> {{ req.vm_name }}</p>
+                                                    <p><strong>Tipo:</strong> {{ req.vm_type }}</p>
+                                                    <p><strong>Data Richiesta:</strong> {{ req.date_requested.strftime('%d/%m/%Y %H:%M') }}</p>
+                                                    <p><strong>Stato:</strong> <span class="badge bg-warning">{{ req.status }}</span></p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mb-4">
+                    <div class="card-header bg-warning">
+                        <h5>Richieste Approvate da Completare</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome VM</th>
+                                    <th>Tipo</th>
+                                    <th>Azioni</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for req in requests if req.status == 'approved' %}
+                                <tr>
+                                    <td>{{ req.id }}</td>
+                                    <td>{{ req.vm_name }}</td>
+                                    <td>{{ req.vm_type }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button onclick="createVM({{ req.id }})" 
+                                               class="btn btn-sm btn-primary">Crea VM</button>
+                                            <button onclick="deleteVM({{ req.id }})" 
+                                               class="btn btn-sm btn-danger">Elimina</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Le mie Richieste</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Nome VM</th>
+                                    <th>Tipo</th>
+                                    <th>Stato</th>
+                                    <th>Data</th>
+                                    <th>Azioni</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for req in requests if not is_admin or req.user_id == current_user.id %}
+                                <tr>
+                                    <td>{{ req.vm_name }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if req.vm_type == 'bronze' %}bg-secondary
+                                            {% elif req.vm_type == 'silver' %}bg-light text-dark
+                                            {% else %}bg-warning{% endif %}">
+                                            {{ req.vm_type|upper }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if req.status == 'pending' %}bg-warning
+                                            {% elif req.status == 'approved' %}bg-info
+                                            {% elif req.status == 'completed' %}bg-success
+                                            {% else %}bg-danger{% endif %}">
+                                            {{ req.status }}
+                                        </span>
+                                    </td>
+                                    <td>{{ req.date_requested.strftime('%d/%m/%Y') }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            {% if req.status == 'active' or req.status == 'completed' %}
+                                            <button class="btn btn-sm btn-info" data-bs-toggle="modal" 
+                                                    data-bs-target="#detailsModal{{ req.id }}">
+                                                Credenziali
+                                            </button>
+                                            {% endif %}
+                                            {% if req.status in ['active', 'completed', 'creating'] %}
+                                            <button onclick="deleteVM({{ req.id }})" 
+                                                    class="btn btn-sm btn-danger">
+                                                Elimina
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div class="modal fade" id="detailsModal{{ req.id }}" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Dettagli VM: {{ req.vm_name }}</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Nome VM:</label>
+                                                            <input type="text" class="form-control" value="{{ req.vm_name }}" readonly>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label">IP Address:</label>
+                                                            <input type="text" class="form-control" value="{{ req.ip_address or 'Non ancora assegnato' }}" readonly>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Username:</label>
+                                                            <input type="text" class="form-control" value="{{ req.username or 'root' }}" readonly>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Password:</label>
+                                                            <input type="text" class="form-control" value="{{ req.password or 'Non ancora generata' }}" readonly>
+                                                        </div>
+                                                        {% if req.ip_address %}
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Comando SSH:</label>
+                                                            <input type="text" class="form-control" value="ssh {{ req.username or 'root' }}@{{ req.ip_address }}" readonly>
+                                                        </div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        async function approveRequest(requestId) {
+            if (!confirm('Sei sicuro di voler approvare questa richiesta?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/vm/approve/' + requestId, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Richiesta approvata con successo!');
+                    location.reload();
+                } else {
+                    alert('Errore: ' + (data.error || 'Errore sconosciuto'));
+                }
+            } catch (error) {
+                alert('Errore di connessione');
+                console.error(error);
+            }
+        }
+        
+        async function createVM(requestId) {
+            if (!confirm('Sei sicuro di voler creare questa VM? L\'operazione potrebbe richiedere alcuni minuti.')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/vm/create/' + requestId, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('VM creata con successo! Le credenziali sono disponibili nella sezione "Le mie Richieste".');
+                    location.reload();
+                } else {
+                    alert('Errore: ' + (data.error || 'Errore sconosciuto'));
+                }
+            } catch (error) {
+                alert('Errore di connessione');
+                console.error(error);
+            }
+        }
+        
+        async function deleteVM(requestId) {
+            if (!confirm('ATTENZIONE: Sei sicuro di voler eliminare questa VM? Questa azione è irreversibile e tutti i dati verranno persi.')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/vm/delete/' + requestId, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('VM eliminata con successo!');
+                    if (data.warning) {
+                        console.warn('Avviso:', data.warning);
+                    }
+                    location.reload();
+                } else {
+                    alert('Errore: ' + (data.error || 'Errore sconosciuto'));
+                }
+            } catch (error) {
+                alert('Errore di connessione');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

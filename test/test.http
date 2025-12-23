@@ -1,0 +1,6 @@
+@hostname = localhost
+@port = 5000
+@Host = {{hostname}}:{{port}}
+
+### api adduser admim
+GET http://{{Host}}/api/adduser/admin HTTP/1.1
