@@ -110,7 +110,7 @@ class ProxmoxAPI:
                 pass
             raise Exception(f"Errore autenticazione Proxmox (status {response.status_code}): {error_text}")
     
-    def clone_container(self, template_id, new_vmid, hostname, vm_type='base', ip_address=None):
+    def clone_container(self, template_id, new_vmid, hostname, vm_type='base'):
         config = ProxmoxConfig.VM_CONFIGS.get(vm_type, ProxmoxConfig.VM_CONFIGS['base'])
         
         password = self._generate_password()
@@ -140,13 +140,6 @@ class ProxmoxAPI:
                 for attempt in range(3):
                     try:
                         data = {'password': password}
-                        if ip_address:
-                            try:
-                                existing_cfg = self.get_container_config(new_vmid)
-                                existing_net0 = existing_cfg.get('net0') if existing_cfg else None
-                            except Exception:
-                                existing_net0 = None
-                            data['net0'] = self._build_net0(existing_net0, ip_address)
 
                         config_resp = self.session.put(config_url, data=data, headers=headers)
                         if 200 <= config_resp.status_code < 300:
@@ -167,28 +160,19 @@ class ProxmoxAPI:
                         print(f"  Avviso: impossibile impostare password sul container {new_vmid}: {password_warning}")
                     else:
                         print(f"  Avviso: impossibile impostare password sul container {new_vmid}: operazione non riuscita dopo tentativi")
-
-                    if ip_address:
-                        try:
-                            try:
-                                existing_cfg = self.get_container_config(new_vmid)
-                                existing_net0 = existing_cfg.get('net0') if existing_cfg else None
-                            except Exception:
-                                existing_net0 = None
-                            success_net = self.set_container_config(new_vmid, {'net0': self._build_net0(existing_net0, ip_address)})
-                            if success_net:
-                                print(f"  net0 impostato su {new_vmid} con ip {ip_address}")
-                            else:
-                                print(f"  Avviso: impossibile impostare net0 su {new_vmid} con ip {ip_address}")
-                        except Exception as e:
-                            print(f"  Errore impostando net0 su {new_vmid}: {e}")
             except Exception as e:
                 print(f"  Avviso: errore impostazione password: {e}")
 
             self.start_container(new_vmid)
             time.sleep(10)
             
-            ip_address = self.get_container_ip(new_vmid)
+            # Servizio SSH
+            try:
+                self.exec_in_container(new_vmid, 'systemctl start ssh || service ssh start || /etc/init.d/ssh start')
+            except Exception as e:
+                print(f"  Avviso: impossibile avviare servizio SSH sul container {new_vmid}: {e}")
+            
+            ip_addr = self.get_container_ip(new_vmid)
             
             result = {
                 'success': True,
@@ -196,7 +180,7 @@ class ProxmoxAPI:
                 'password': password,
                 'password_set': password_set,
                 'username': 'root',
-                'ip_address': ip_address,
+                'ip_address': ip_addr,
                 'node': self.node
             }
             if not password_set and password_warning:
@@ -216,6 +200,24 @@ class ProxmoxAPI:
         headers = {'CSRFPreventionToken': self.csrf_token} if self.csrf_token else {}
         response = self.session.post(url, headers=headers)
         return response.status_code == 200
+
+    def exec_in_container(self, vmid, command, timeout=30):
+        url = f"{self.base_url}/api2/json/nodes/{self.node}/lxc/{vmid}/exec"
+        headers = {'CSRFPreventionToken': self.csrf_token} if self.csrf_token else {}
+        data = {
+            'command': '/bin/bash',
+            'args': f'-lc "{command}"'
+        }
+        try:
+            resp = self.session.post(url, data=data, headers=headers, timeout=timeout)
+            if resp.status_code in (200, 201):
+                return True
+            else:
+                print(f"  exec_in_container returned {resp.status_code}: {resp.text}")
+                return False
+        except Exception as e:
+            print(f"  exec_in_container exception: {e}")
+            return False
     
     def stop_container(self, vmid):
         url = f"{self.base_url}/api2/json/nodes/{self.node}/lxc/{vmid}/status/stop"
@@ -476,19 +478,11 @@ class VMService:
             new_vmid = proxmox.get_next_vmid()
             
             try:
-                ip_address = VMService._find_next_ip()
-            except Exception as e:
-                vm_request.status = 'error'
-                db.session.commit()
-                return {'success': False, 'error': f'Nessun IP disponibile: {e}'}
-            
-            try:
                 result = proxmox.clone_container(
                     template_id=template_id,
                     new_vmid=new_vmid,
                     hostname=vm_request.vm_name,
-                    vm_type=vm_request.vm_type,
-                    ip_address=ip_address
+                    vm_type=vm_request.vm_type
                 )
             except Exception as e:
                 err_text = str(e)
@@ -496,20 +490,12 @@ class VMService:
                     try:
                         if proxmox.lxc_exists(new_vmid):
                             try:
-                                if ip_address:
-                                    try:
-                                        existing_cfg = proxmox.get_container_config(new_vmid)
-                                        existing_net0 = existing_cfg.get('net0') if existing_cfg else None
-                                    except Exception:
-                                        existing_net0 = None
-                                    proxmox.set_container_config(new_vmid, {'net0': proxmox._build_net0(existing_net0, ip_address)})
-                                    time.sleep(3)
+                                proxmox.start_container(new_vmid)
+                                time.sleep(5)
                             except Exception as inner2:
-                                print(f"  Avviso: impossibile impostare net0 dopo RemoteDisconnected: {inner2}")
+                                print(f"  Avviso: impossibile avviare container dopo RemoteDisconnected: {inner2}")
 
                             ip = proxmox.get_container_ip(new_vmid)
-                            if not ip or ip == 'IP non assegnato':
-                                ip = ip_address
                             vm_request.status = 'active'
                             vm_request.vm_id = new_vmid
                             vm_request.ip_address = ip
@@ -517,6 +503,10 @@ class VMService:
                             vm_request.password = ProxmoxConfig.DEFAULT_VM_PASSWORD
                             vm_request.date_completed = datetime.datetime.utcnow()
                             db.session.commit()
+                            try:
+                                proxmox.exec_in_container(new_vmid, 'systemctl start ssh || service ssh start || /etc/init.d/ssh start')
+                            except Exception as inner3:
+                                print(f"  Avviso: impossibile avviare SSH: {inner3}")
                             return {
                                 'success': True,
                                 'vmid': new_vmid,
@@ -537,20 +527,12 @@ class VMService:
                     try:
                         if proxmox.lxc_exists(new_vmid):
                             try:
-                                if ip_address:
-                                    try:
-                                        existing_cfg = proxmox.get_container_config(new_vmid)
-                                        existing_net0 = existing_cfg.get('net0') if existing_cfg else None
-                                    except Exception:
-                                        existing_net0 = None
-                                    proxmox.set_container_config(new_vmid, {'net0': proxmox._build_net0(existing_net0, ip_address)})
-                                    time.sleep(3)
+                                proxmox.start_container(new_vmid)
+                                time.sleep(5)
                             except Exception as inner2:
-                                print(f"  Avviso: impossibile impostare net0 dopo errore in risultato: {inner2}")
+                                print(f"  Avviso: impossibile avviare container dopo errore in risultato: {inner2}")
 
                             ip = proxmox.get_container_ip(new_vmid)
-                            if not ip or ip == 'IP non assegnato':
-                                ip = ip_address
                             vm_request.status = 'active'
                             vm_request.vm_id = new_vmid
                             vm_request.ip_address = ip
@@ -568,6 +550,10 @@ class VMService:
                                 'node': vm_request.node,
                                 'info': 'Connessione chiusa ma VM creata correttamente; password di default usata.'
                             }
+                            try:
+                                proxmox.exec_in_container(new_vmid, 'systemctl start ssh || service ssh start || /etc/init.d/ssh start')
+                            except Exception as inner3:
+                                print(f"  Avviso: impossibile avviare SSH: {inner3}")
                     except Exception as inner_e:
                         print(f"  Errore verificando VM dopo errore in risultato: {inner_e}")
             
@@ -575,10 +561,10 @@ class VMService:
                 vm_request.status = 'active'
                 vm_request.vm_id = new_vmid
                 assigned_ip = result.get('ip_address')
-                if not assigned_ip or assigned_ip == 'IP non assegnato':
-                    vm_request.ip_address = ip_address
-                else:
+                if assigned_ip and assigned_ip != 'IP non assegnato':
                     vm_request.ip_address = assigned_ip
+                else:
+                    vm_request.ip_address = proxmox.get_container_ip(new_vmid)
                 vm_request.username = result.get('username') or 'root'
 
                 if result.get('password_set', True):
@@ -593,6 +579,10 @@ class VMService:
                     result['info'] = 'Password di default usata per accesso: controlla credenziali nella dashboard.'
 
                 vm_request.date_completed = datetime.datetime.utcnow()
+                try:
+                    proxmox.exec_in_container(new_vmid, 'systemctl start ssh || service ssh start || /etc/init.d/ssh start')
+                except Exception as e:
+                    print(f"  Avviso: impossibile avviare SSH su VM {new_vmid}: {e}")
             else:
                 vm_request.status = 'error'
                 print(f"  Errore creazione VM {new_vmid}: {result.get('error')}")
@@ -604,20 +594,12 @@ class VMService:
             try:
                 if 'new_vmid' in locals() and proxmox.lxc_exists(new_vmid):
                     try:
-                        if ip_address:
-                            try:
-                                existing_cfg = proxmox.get_container_config(new_vmid)
-                                existing_net0 = existing_cfg.get('net0') if existing_cfg else None
-                            except Exception:
-                                existing_net0 = None
-                            proxmox.set_container_config(new_vmid, {'net0': proxmox._build_net0(existing_net0, ip_address)})
-                            time.sleep(3)
+                        proxmox.start_container(new_vmid)
+                        time.sleep(5)
                     except Exception as inner2:
-                        print(f"  Avviso: impossibile impostare net0 nella routine di emergenza: {inner2}")
+                        print(f"  Avviso: impossibile avviare container nella routine di emergenza: {inner2}")
 
                     ip = proxmox.get_container_ip(new_vmid)
-                    if not ip or ip == 'IP non assegnato':
-                        ip = ip_address
                     vm_request.status = 'active'
                     vm_request.vm_id = new_vmid
                     vm_request.ip_address = ip
@@ -625,7 +607,10 @@ class VMService:
                     vm_request.password = ProxmoxConfig.DEFAULT_VM_PASSWORD
                     vm_request.date_completed = datetime.datetime.utcnow()
                     db.session.commit()
-                    print(f"  Nota: eccezione durante creazione ma VM {new_vmid} trovata sul nodo; marcata come success.")
+                    try:
+                        proxmox.exec_in_container(new_vmid, 'systemctl start ssh || service ssh start || /etc/init.d/ssh start')
+                    except Exception as inner3:
+                        print(f"  Avviso: impossibile avviare SSH: {inner3}")
                     return {
                         'success': True,
                         'vmid': new_vmid,
